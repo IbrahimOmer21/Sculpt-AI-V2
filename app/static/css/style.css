@@ -1,25 +1,25 @@
 /* Sculpt AI V2. Tokens first; components only use the tokens.
-   Palette: "AI-native" violet (#7C3AED) with a pink generation accent (#DB2777).
-   Contrast checked: white on #7C3AED 5.7:1, white on #DB2777 4.6:1, muted text >= 4.5:1 on every surface. */
+   Palette: cyan-teal flowing into blue (#1D4ED8); light mode leans bluer, dark mode keeps teal (#0F766E).
+   Contrast checked: white on #0F766E 5.5:1, white on #1D4ED8 6.7:1, muted text >= 4.5:1 on every surface. */
 :root {
-    --bg: #faf8ff;
+    --bg: #f2f6fd;
     --surface: #ffffff;
-    --surface-2: #f3eefd;
-    --border: #e4dcf7;
+    --surface-2: #e5edfb;
+    --border: #d1ddf2;
     --text: #0f172a;
     --muted: #4b5568;
-    --primary: #7c3aed;
-    --primary-hover: #6d28d9;
+    --primary: #0e7490;
+    --primary-hover: #155e75;
     --on-primary: #ffffff;
-    --accent: #db2777;
-    --gradient: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+    --accent: #1d4ed8;
+    --gradient: linear-gradient(135deg, #0e7490 0%, #1d4ed8 100%);
     --danger: #dc2626;
     --success: #059669;
     --star: #b45309;
-    --ring: #6d28d9;          /* links, focus, active marks */
-    --glow: rgb(124 58 237 / .18);
-    --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 8px 24px rgb(76 29 149 / .08);
-    --shadow-lg: 0 24px 64px rgb(76 29 149 / .16);
+    --ring: #1d4ed8;          /* links, focus, active marks */
+    --glow: rgb(29 78 216 / .16);
+    --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 8px 24px rgb(30 64 175 / .08);
+    --shadow-lg: 0 24px 64px rgb(30 64 175 / .14);
     --radius: 16px;
     --radius-sm: 10px;
     --sidebar-w: 288px;
@@ -29,18 +29,20 @@
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --bg: #0b0b12; --surface: #14141f; --surface-2: #1f1f2e; --border: #2c2c40;
-        --text: #ececf4; --muted: #a3a3b8; --primary-hover: #8b5cf6; --danger: #f87171;
-        --success: #34d399; --star: #fbbf24; --ring: #a78bfa; --glow: rgb(139 92 246 / .28);
+        --bg: #091014; --surface: #101a20; --surface-2: #19262e; --border: #25363f;
+        --text: #e8f0f2; --muted: #9db0b8; --primary: #0f766e; --primary-hover: #0e7490;
+        --gradient: linear-gradient(135deg, #0f766e 0%, #1d4ed8 100%); --danger: #f87171;
+        --success: #34d399; --star: #fbbf24; --ring: #2dd4bf; --glow: rgb(45 212 191 / .22);
         --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 8px 24px rgb(0 0 0 / .35);
         --shadow-lg: 0 24px 64px rgb(0 0 0 / .55);
         color-scheme: dark;
     }
 }
 :root[data-theme="dark"] {
-    --bg: #0b0b12; --surface: #14141f; --surface-2: #1f1f2e; --border: #2c2c40;
-    --text: #ececf4; --muted: #a3a3b8; --primary-hover: #8b5cf6; --danger: #f87171;
-    --success: #34d399; --star: #fbbf24; --ring: #a78bfa; --glow: rgb(139 92 246 / .28);
+    --bg: #091014; --surface: #101a20; --surface-2: #19262e; --border: #25363f;
+    --text: #e8f0f2; --muted: #9db0b8; --primary: #0f766e; --primary-hover: #0e7490;
+        --gradient: linear-gradient(135deg, #0f766e 0%, #1d4ed8 100%); --danger: #f87171;
+    --success: #34d399; --star: #fbbf24; --ring: #2dd4bf; --glow: rgb(45 212 191 / .22);
     --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 8px 24px rgb(0 0 0 / .35);
     --shadow-lg: 0 24px 64px rgb(0 0 0 / .55);
     color-scheme: dark;
@@ -136,7 +138,7 @@ button:disabled { cursor: not-allowed; }
     .auth-art h2 { font-size: clamp(2.25rem, 3.6vw, 3.25rem); line-height: 1.08; max-width: 14ch; }
     .auth-art ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 420px; }
     .auth-art li { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: var(--radius); background: rgb(255 255 255 / .12); backdrop-filter: blur(6px); }
-    .auth-art li b { display: inline-grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #fff; color: #6d28d9; font-family: var(--font-head); }
+    .auth-art li b { display: inline-grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #fff; color: #1d4ed8; font-family: var(--font-head); }
 }
 
 /* ── App layout ── */
