@@ -12,7 +12,6 @@ class Config:
     # Signs the login cookie. create_app refuses to start without it.
     SECRET_KEY = os.environ.get("SECRET_KEY")
     MESHY_API_KEY = os.environ.get("MESHY_API_KEY")
-    USE_MOCK_AI = os.environ.get("USE_MOCK_AI") == "1"
 
     # A relative sqlite path is created inside the instance/ folder.
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///sculpt.db")

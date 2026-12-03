@@ -22,7 +22,7 @@ class AppTestCase(unittest.TestCase):
             "SECRET_KEY": "test",
             "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "UPLOAD_DIR": self.upload_dir,
-            "USE_MOCK_AI": False,
+            "MESHY_API_KEY": "test",
         })
         self.client = self.app.test_client()
         self.meshy_calls = []

@@ -8,7 +8,7 @@ from sqlalchemy import or_
 
 from app.db import db
 from app.models import Generation, Iteration
-from app.services import ai
+from app.services import meshy_service
 
 generation_bp = Blueprint("generation", __name__)
 
@@ -232,7 +232,7 @@ def run_sculpture(generation, image_filename, name=None):
         abort(409, "This sculpture is already being made.")
 
     try:
-        result = ai().generate_sculpture(upload_path(image_filename))
+        result = meshy_service.generate_sculpture(upload_path(image_filename))
     except Exception:
         release(generation_id, Generation.sculpted_at)  # failures don't count towards the daily limit
         raise

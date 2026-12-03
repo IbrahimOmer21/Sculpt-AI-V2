@@ -14,8 +14,7 @@ copy .env.example .env
 Fill in `.env`:
 
 - `SECRET_KEY`: any long random string (`python -c "import secrets; print(secrets.token_hex(32))"`)
-- `MESHY_API_KEY`: your Meshy key
-- `USE_MOCK_AI=1` (optional, development only): fake images and a pyramid model instead of Meshy, so no credits are spent
+- `MESHY_API_KEY`: your Meshy key (the app won't start without it). Every image costs Meshy credits, and a sculpture costs about 30.
 
 ## Run
 
@@ -25,8 +24,7 @@ venv\Scripts\python run.py
 
 Open http://localhost:5000 and create an account. Debug mode is off unless you set `FLASK_DEBUG=1`.
 
-Local test account (exists only in this machine's `instance/sculpt.db`, made with mock AI data):
-email `demo@example.com`, password `demo-pass-123`. Delete `instance/sculpt.db` and `storage/` to start fresh.
+Delete `instance/sculpt.db` and `storage/` to start fresh.
 
 ## Tests
 
@@ -48,8 +46,7 @@ app/
     generation_routes.py  generations, sculpture, upload, /files (owner-checked), recent prompts
     iteration_routes.py   /api/generation/<id>/iterate
   services/
-    meshy_service.py   Meshy calls with timeouts and polling
-    mock_service.py    offline stand-in (USE_MOCK_AI=1)
+    meshy_service.py   Meshy API v2 calls with timeouts and polling
   templates/           base, auth (login + signup), index (the app)
   static/              style.css, main.js
 storage/               generated and uploaded files (created on first run, not public)

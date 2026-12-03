@@ -5,7 +5,7 @@ from app.db import db
 from app.models import Generation, Iteration
 from app.routes.generation_routes import (STALE_IMAGE, claim, get_owned_generation, release,
                                           serialize_iteration, upload_path)
-from app.services import ai
+from app.services import meshy_service
 
 iteration_bp = Blueprint("iteration", __name__)
 
@@ -38,10 +38,10 @@ def new_iteration(generation_id):
             abort(403, "Image generation limit reached.")
 
         if count == 0:
-            result = ai().generate_image(prompt)
+            result = meshy_service.generate_image(prompt)
             generation.name = prompt[:50]
         else:
-            result = ai().refine_image(prompt, upload_path(generation.iterations[-1].image_url))
+            result = meshy_service.refine_image(prompt, upload_path(generation.iterations[-1].image_url))
 
         iteration = Iteration(generation_id=generation.id, prompt=prompt, image_url=result["image_url"],
                               task_id=result["task_id"], iteration_order=count + 1)

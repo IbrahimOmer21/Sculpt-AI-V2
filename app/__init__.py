@@ -18,6 +18,8 @@ def create_app(overrides=None):
     app.config.update(overrides or {})
     if not app.config["SECRET_KEY"]:
         raise RuntimeError("SECRET_KEY is not set. Add it to your .env file (see .env.example).")
+    if not app.config["MESHY_API_KEY"]:
+        raise RuntimeError("MESHY_API_KEY is not set. Add it to your .env file (see .env.example).")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     os.makedirs(app.config["UPLOAD_DIR"], exist_ok=True)
