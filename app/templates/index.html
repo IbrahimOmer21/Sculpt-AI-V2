@@ -6,12 +6,13 @@
 <div class="app">
     <aside class="sidebar" id="sidebar" aria-label="Your sculptures">
         <div class="sidebar-head">
-            <a class="brand" href="#/"><svg class="icon"><use href="#i-logo"/></svg> Sculpt AI</a>
+            <a class="brand" href="#/"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span> Sculpt AI</a>
             <button class="icon-btn only-mobile" id="close-menu" aria-label="Close menu"><svg class="icon"><use href="#i-x"/></svg></button>
         </div>
-        <a class="btn btn-primary btn-block" href="#/" id="new-btn"><svg class="icon"><use href="#i-plus"/></svg> New sculpture</a>
+        <a class="btn btn-gradient btn-block" href="#/" id="new-btn"><svg class="icon"><use href="#i-plus"/></svg> New sculpture</a>
         <nav class="gen-list" id="gen-list"></nav>
         <div class="sidebar-foot">
+            <span class="avatar" aria-hidden="true">{{ current_user.email[0] }}</span>
             <span class="user-email" title="{{ current_user.email }}">{{ current_user.email }}</span>
             <button class="icon-btn" id="theme-btn" aria-label="Switch colour theme"><svg class="icon"><use href="#i-moon"/></svg></button>
             <form method="post" action="{{ url_for('auth.logout') }}">
@@ -21,7 +22,7 @@
     </aside>
     <div class="scrim" id="scrim" hidden></div>
 
-    <main class="main">
+    <main class="main" id="main">
         <header class="topbar only-mobile">
             <button class="icon-btn" id="open-menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
             <span class="topbar-title" id="topbar-title">Sculpt AI</span>
@@ -29,23 +30,36 @@
 
         <div class="scroll" id="scroll">
             <section class="home" id="home">
-                <h1>What would you like to sculpt?</h1>
-                <p class="muted">Describe it in a sentence. You'll get an image you can refine twice, then turn into a 3D model.</p>
+                <div class="hero">
+                    <span class="eyebrow"><svg class="icon icon-sm"><use href="#i-sparkles"/></svg> Text to 3D, in minutes</span>
+                    <h1>What would you like to <span class="gradient-text">sculpt</span>?</h1>
+                    <p class="muted">Describe it in a sentence. You'll get an image you can refine twice, then turn it into a 3D model.</p>
+                </div>
+
+                <div id="home-composer-slot"></div>
 
                 <div class="suggestions" id="suggestions" hidden>
-                    <h2 class="label">Your recent ideas</h2>
+                    <h2 class="label">Try one of your recent ideas</h2>
                     <div class="chips" id="chips"></div>
                 </div>
 
+                <ol class="steps" id="steps" aria-label="How it works">
+                    <li><b><span class="num">1</span> Describe</b><span>Type what you want to see.</span></li>
+                    <li><b><span class="num">2</span> Refine</b><span>Ask for up to two changes.</span></li>
+                    <li><b><span class="num">3</span> Sculpt</b><span>Get a 3D model: GLB to view, STL to print.</span></li>
+                </ol>
+
                 <button class="drop-zone" id="drop-zone" type="button">
-                    <svg class="icon icon-lg"><use href="#i-upload"/></svg>
-                    <span><strong>Already have a picture?</strong> <span class="hide-touch">Drop a PNG or JPG here, or </span>tap to choose one</span>
-                    <span class="help">Max 10 MB · goes straight to 3D</span>
+                    <span class="drop-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+                    <span>
+                        <strong>Already have a picture?</strong>
+                        <span class="muted"><span class="hide-touch">Drop a PNG or JPG here, or </span>tap to choose one. It goes straight to 3D (max 10 MB).</span>
+                    </span>
                 </button>
 
                 <div class="history" id="history" hidden>
                     <h2 class="label">Your sculptures</h2>
-                    <div class="history-row" id="history-row"></div>
+                    <div class="history-grid" id="history-row"></div>
                 </div>
             </section>
 
@@ -70,6 +84,15 @@
         <input type="file" id="file-input" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden>
     </main>
 </div>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p class="muted">Its images and 3D files are deleted too. This can't be undone.</p>
+    <form method="dialog">
+        <button class="btn" value="cancel" autofocus>Cancel</button>
+        <button class="btn btn-danger" value="ok"><svg class="icon"><use href="#i-trash"/></svg> Delete</button>
+    </form>
+</dialog>
 <div class="toast" id="toast" role="alert" hidden></div>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 {% endblock %}

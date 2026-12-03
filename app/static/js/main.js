@@ -107,8 +107,11 @@ function setBusy(text) {
     render();
 }
 
-const scrollToEnd = () => requestAnimationFrame(() =>
-    ($('sculpture') || $('thread').lastElementChild)?.scrollIntoView({ behavior: 'smooth', block: 'end' }));
+const scrollToEnd = () => requestAnimationFrame(() => {
+    const sculpture = $('sculpture');
+    if (sculpture) sculpture.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else $('thread').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+});
 const imageCount = () => state.gen ? state.gen.iterations.length : 0;
 const isSculpted = () => Boolean(state.gen && (state.gen.sculpture_url || state.gen.in_progress));
 // The in-flight prompt/upload belongs to one generation; don't draw it in another one the user switched to.
@@ -119,6 +122,8 @@ const isEmpty = () => !pendingHere() && (!state.gen || (!state.gen.iterations.le
 function render() {
     $('home').hidden = !isEmpty();
     $('thread').hidden = isEmpty();
+    // On the home page the prompt box sits right under the headline; in a thread it docks at the bottom.
+    (isEmpty() ? $('home-composer-slot') : $('main')).append($('composer'));
     if (isEmpty()) renderHome(); else renderThread();
     renderList();
     renderComposer();
@@ -137,7 +142,10 @@ function renderList() {
         const name = g.name || 'Untitled';
         return h('div', { class: 'gen-item' + (g.generation_id === activeId ? ' active' : '') },
             h('a', { class: 'gen-link', href: `#/g/${g.generation_id}`, title: name,
-                     'aria-current': g.generation_id === activeId ? 'page' : false }, name),
+                     'aria-current': g.generation_id === activeId ? 'page' : false },
+              g.thumbnail_url ? h('img', { class: 'thumb', src: g.thumbnail_url, alt: '', loading: 'lazy', width: 36, height: 36 })
+                              : h('span', { class: 'thumb', 'aria-hidden': 'true' }, icon('image')),
+              h('span', {}, name)),
             h('button', { class: 'icon-btn', type: 'button', 'aria-pressed': String(g.is_favorite),
                           'aria-label': `Favourite "${name}"`, title: 'Favourite', onclick: () => toggleFavorite(g) }, icon('star')),
             h('button', { class: 'icon-btn delete-btn', type: 'button', 'aria-label': `Delete "${name}"`,
@@ -150,57 +158,107 @@ function renderHome() {
     $('suggestions').hidden = !state.recent.length;
     $('chips').replaceChildren(...state.recent.map(prompt =>
         h('button', { class: 'chip', type: 'button', title: prompt, disabled: state.busy,
-                      onclick: () => { $('prompt').value = prompt; sendPrompt(prompt); } }, prompt)));
+                      onclick: () => { $('prompt').value = prompt; sendPrompt(prompt); } }, icon('sparkles'), prompt)));
 
     const sculptures = state.gens.filter(g => g.has_sculpture && g.thumbnail_url);
     $('history').hidden = !sculptures.length;
     $('history-row').replaceChildren(...sculptures.map(g =>
         h('a', { class: 'history-card', href: `#/g/${g.generation_id}` },
-            h('img', { src: g.thumbnail_url, alt: '', loading: 'lazy', width: 148, height: 148 }),
+            h('img', { src: g.thumbnail_url, alt: '', loading: 'lazy', width: 200, height: 200 }),
+            h('span', { class: 'badge' }, icon('box'), '3D'),
             h('span', {}, g.name || 'Untitled'))));
     $('drop-zone').disabled = state.busy;
 }
 
+// Describe → Refine → Sculpt (or Upload → Sculpt), so the user always knows where they are.
+function stepper(g, uploaded, sculpting) {
+    const count = g.iterations.length;
+    const steps = uploaded ? ['Upload', 'Sculpt'] : ['Describe', 'Refine', 'Sculpt'];
+    const stage = g.sculpture_url ? steps.length : (sculpting || uploaded) ? steps.length - 1 : count ? 1 : 0;
+    return h('ol', { class: 'stepper', 'aria-label': 'Progress' }, steps.map((label, i) => {
+        const status = i < stage ? 'done' : i === stage ? 'current' : '';
+        return h('li', { class: status, 'aria-current': status === 'current' ? 'step' : false },
+            h('span', { class: 'dot' }, status === 'done' ? icon('check') : String(i + 1)),
+            label, label === 'Refine' && count ? h('span', { class: 'step-count' }, ` · ${count} of ${MAX_IMAGES}`) : null);
+    }));
+}
+
 function renderThread() {
     const g = state.gen || { iterations: [] };  // null while the very first request is still running
+    const pending = pendingHere() ? state.pending : null;
+    const uploaded = !g.iterations.length && (g.source_image_url || pending?.imageUrl);
+    const sculpting = Boolean(g.in_progress || pending?.sculpt || pending?.imageUrl);
     const canSculpt = !isSculpted() && !state.busy;
+    const name = g.name || 'sculpture';
+
     const turns = g.iterations.map(it => h('div', { class: 'turn' },
         h('p', { class: 'bubble' }, it.prompt),
         h('div', { class: 'result' + (g.source_image_url === it.image_url ? ' chosen' : '') },
             h('img', { src: it.image_url, alt: `Image ${it.iteration_order}: ${it.prompt}`, width: 440, height: 440 }),
             h('div', { class: 'result-bar' },
-                h('span', { class: 'meta' }, `Image ${it.iteration_order} of ${MAX_IMAGES}`),
-                h('a', { class: 'btn btn-sm', href: it.image_url, download: `${g.name || 'sculpt'}-${it.iteration_order}.png` },
+                h('span', { class: 'meta' }, g.source_image_url === it.image_url ? 'Sculpted from this image' : `Image ${it.iteration_order} of ${MAX_IMAGES}`),
+                h('a', { class: 'btn btn-sm', href: it.image_url, download: `${name}-${it.iteration_order}.png`, 'aria-label': `Download image ${it.iteration_order} as PNG` },
                   icon('download'), 'PNG'),
-                canSculpt && h('button', { class: 'btn btn-sm btn-primary', type: 'button', onclick: () => sculpt(it) },
+                canSculpt && h('button', { class: 'btn btn-sm btn-gradient', type: 'button', onclick: () => sculpt(it) },
                   icon('box'), 'Sculpt this')))));
 
-    const uploaded = !g.iterations.length && g.source_image_url;
-    const pending = pendingHere() ? state.pending : null;
-    $('thread').replaceChildren(...[
-        h('h1', { class: 'thread-title' }, g.name || 'New sculpture'),
-        uploaded && h('div', { class: 'turn' },
+    const making = [
+        g.source_image_url && !g.iterations.length && h('div', { class: 'turn' },
             h('p', { class: 'bubble' }, 'Your uploaded image'),
             h('div', { class: 'result chosen' }, h('img', { src: g.source_image_url, alt: 'Your uploaded image', width: 440, height: 440 }))),
         ...turns,
-        pending?.prompt && h('div', { class: 'turn' }, h('p', { class: 'bubble' }, pending.prompt)),
+        pending?.prompt && h('div', { class: 'turn' },
+            h('p', { class: 'bubble' }, pending.prompt),
+            h('div', { class: 'result', 'aria-busy': 'true' },
+                h('div', { class: 'skeleton' }, icon('sparkles'),
+                  h('span', {}, g.iterations.length ? 'Refining your image…' : 'Creating your image…'),
+                  h('span', { class: 'help' }, 'Usually about 20 seconds')))),
         pending?.imageUrl && h('div', { class: 'turn' },
             h('p', { class: 'bubble' }, 'Your uploaded image'),
             h('div', { class: 'result' }, h('img', { src: pending.imageUrl, alt: 'Your uploaded image' }))),
-        g.sculpture_url && h('div', { class: 'sculpture', id: 'sculpture' },
-            h('model-viewer', { src: g.sculpture_url, alt: `3D model of ${g.name || 'your sculpture'}`,
-                                'camera-controls': true, 'auto-rotate': true, 'shadow-intensity': '1', 'touch-action': 'pan-y' }),
-            h('div', { class: 'sculpture-bar' },
-                h('span', { class: 'meta' }, 'Your sculpture is ready'),
-                h('a', { class: 'btn btn-sm', href: g.sculpture_url, download: `${g.name || 'sculpture'}.glb` }, icon('download'), 'GLB · view'),
-                h('a', { class: 'btn btn-sm btn-primary', href: g.stl_url, download: `${g.name || 'sculpture'}.stl` }, icon('download'), 'STL · 3D print'))),
-        g.in_progress && !state.busy && h('p', { class: 'notice' }, 'This sculpture is still being made. Refresh the page in a minute to see it.'),
+    ];
+
+    const head = h('div', { class: 'thread-head' },
+        h('h1', { class: 'thread-title' }, g.name || 'New sculpture'), stepper(g, uploaded, sculpting));
+
+    if (g.sculpture_url) {
+        // Finished: the 3D model is what the user came for, so it goes first.
+        $('thread').replaceChildren(...[
+            head,
+            h('div', { class: 'sculpture', id: 'sculpture' },
+                h('div', { class: 'viewer' },
+                    h('model-viewer', { src: g.sculpture_url, alt: `3D model of ${name}`, 'camera-controls': true,
+                                        'auto-rotate': true, 'shadow-intensity': '1', 'touch-action': 'pan-y' }),
+                    h('span', { class: 'badge viewer-hint' }, icon('rotate'), 'Drag to rotate')),
+                h('div', { class: 'sculpture-bar' },
+                    h('span', { class: 'meta' }, icon('check'), 'Your sculpture is ready'),
+                    h('a', { class: 'btn btn-sm', href: g.sculpture_url, download: `${name}.glb` }, icon('download'), 'GLB · view'),
+                    h('a', { class: 'btn btn-sm btn-gradient', href: g.stl_url, download: `${name}.stl` }, icon('download'), 'STL · 3D print'))),
+            h('h2', { class: 'label section-label' }, 'How it was made'),
+            ...making,
+            h('div', { class: 'done-card' },
+                h('p', {}, 'Want to make another one?'),
+                h('a', { class: 'btn btn-gradient', href: '#/' }, icon('plus'), 'New sculpture')),
+        ].filter(Boolean));
+        return;
+    }
+
+    $('thread').replaceChildren(...[
+        head,
+        ...making,
+        (pending?.sculpt || pending?.imageUrl) && h('div', { class: 'sculpture', id: 'sculpture-pending', 'aria-busy': 'true' },
+            h('div', { class: 'skeleton wide' }, icon('box'),
+              h('span', {}, 'Sculpting your 3D model…'),
+              h('span', { class: 'help' }, 'Usually 2–4 minutes. Keep this tab open, we\'ll ring when it\'s done.'))),
+        g.in_progress && !state.busy && h('p', { class: 'notice' }, icon('rotate'),
+            'This sculpture is still being made. Refresh the page in a minute to see it.'),
     ].filter(Boolean));
 }
 
 function renderComposer() {
     const count = imageCount();
     const canPrompt = !state.busy && !isSculpted() && count < MAX_IMAGES;
+    $('composer').hidden = isSculpted();  // finished or in progress: nothing more to type
     $('prompt').disabled = !canPrompt;
     $('send-btn').disabled = !canPrompt;
     $('attach-btn').hidden = count > 0 || isSculpted();
@@ -291,6 +349,7 @@ async function sendPrompt(text) {
 async function sculpt(iteration) {
     if (state.busy) return;
     const id = state.gen.generation_id;
+    state.pending = { sculpt: true, genId: id };
     setBusy(`Sculpting your 3D model… ${LONG_WAIT}`);
     try {
         const result = await api(`/api/generation/${id}/sculpture`, { method: 'POST', json: { iteration_id: iteration.iteration_id } });
@@ -300,6 +359,7 @@ async function sculpt(iteration) {
     } catch (e) {
         toast(e.message, true);
     } finally {
+        state.pending = null;
         setBusy(null);
         scrollToEnd();
     }
@@ -341,8 +401,16 @@ async function toggleFavorite(g) {
     }
 }
 
+function confirmDelete(name) {
+    const dialog = $('confirm-dialog');
+    $('confirm-title').textContent = `Delete "${name}"?`;
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true }));
+}
+
 async function deleteGeneration(g) {
-    if (!confirm(`Delete "${g.name || 'Untitled'}"?\n\nIts images and 3D files are deleted too. This can't be undone.`)) return;
+    if (!await confirmDelete(g.name || 'Untitled')) return;
     try {
         await api(`/api/generation/${g.generation_id}`, { method: 'DELETE' });
         state.gens = state.gens.filter(x => x.generation_id !== g.generation_id);
